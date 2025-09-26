@@ -15,3 +15,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "wififingerprint"
 include(":app")
+include(":unitywifiipsplugin")

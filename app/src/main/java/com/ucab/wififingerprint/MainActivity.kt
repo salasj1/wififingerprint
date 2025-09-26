@@ -67,15 +67,9 @@ class MainActivity : ComponentActivity() {
         wifiManager = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
         requestAppPermissions()
 
-        setContent {
-            WifiFingerprintTheme {
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background
-                ) {
-                    WiFiScannerApp(viewModel)
-                }
-            }
+        startWiFiScan { detailedScanResults ->
+            scanResultsText = detailedScanResults ?: "Error durante el escaneo o no se encontraron redes."
+            isScanningState = false
         }
     }
 

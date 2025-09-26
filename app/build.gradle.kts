@@ -1,10 +1,10 @@
 plugins {
-    id("com.android.application") version "8.12.2"
-    id("org.jetbrains.kotlin.android") version "2.2.0"
-    id("org.jetbrains.kotlin.plugin.compose")
-    id("androidx.room") version "2.7.2"
-    id("com.google.devtools.ksp") version "2.2.0-2.0.2"
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+    id("androidx.room")
+    id("com.google.devtools.ksp")
 }
+
 
 android {
     namespace = "com.ucab.wififingerprint"
@@ -49,10 +49,12 @@ android {
     }
 
     buildFeatures {
+        // CORRECTO: Así es como se habilita Compose.
         compose = true
     }
     composeOptions {
-        kotlinCompilerExtensionVersion = "1.5.1" // Asegúrate que esta versión es compatible con tu Kotlin
+        // CORRECTO: Esta es la versión del compilador compatible con Kotlin 1.9.22.
+        kotlinCompilerExtensionVersion = "1.5.8"
     }
     packaging {
         resources {
@@ -65,6 +67,7 @@ android {
     room { // <-- Add this block
         schemaDirectory("$projectDir/schemas")
     }
+    
 
 }
 
@@ -111,11 +114,12 @@ dependencies {
 
 
     // Compose BOM - usar versión estable
-    implementation(platform("androidx.compose:compose-bom:2023.10.01"))
+    implementation(platform("androidx.compose:compose-bom:2024.02.02"))
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
+
 
     // Dependencias para manejo de permisos (versiones compatibles)
     implementation("androidx.activity:activity-ktx:1.10.1")
