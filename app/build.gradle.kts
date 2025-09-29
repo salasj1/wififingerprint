@@ -3,6 +3,7 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("androidx.room")
     id("com.google.devtools.ksp")
+    id("org.jetbrains.kotlin.plugin.compose")
 }
 
 
@@ -42,19 +43,8 @@ android {
         // Habilitar Java 8+ API desugaring si minSdk < 26
         // isCoreLibraryDesugaringEnabled = true
     }
-    kotlin {
-        compilerOptions {
-            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
-        }
-    }
-
-    buildFeatures {
-        // CORRECTO: Así es como se habilita Compose.
-        compose = true
-    }
-    composeOptions {
-        // CORRECTO: Esta es la versión del compilador compatible con Kotlin 1.9.22.
-        kotlinCompilerExtensionVersion = "1.5.8"
+    kotlinOptions {
+        jvmTarget = "17"
     }
     packaging {
         resources {

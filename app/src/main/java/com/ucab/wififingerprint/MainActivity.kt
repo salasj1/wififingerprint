@@ -40,8 +40,8 @@ import com.ucab.wififingerprint.ui.theme.WifiFingerprintTheme
 import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.sqrt
-
-
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 class MainActivity : ComponentActivity() {
 
     companion object {
@@ -67,9 +67,13 @@ class MainActivity : ComponentActivity() {
         wifiManager = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
         requestAppPermissions()
 
-        startWiFiScan { detailedScanResults ->
-            scanResultsText = detailedScanResults ?: "Error durante el escaneo o no se encontraron redes."
-            isScanningState = false
+        setContent {
+            WifiFingerprintTheme {
+                Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                    // Pasamos el viewModel a nuestro Composable
+                    WiFiScannerApp(vm = viewModel)
+                }
+            }
         }
     }
 
@@ -95,9 +99,14 @@ class MainActivity : ComponentActivity() {
     @OptIn(ExperimentalMaterial3Api::class)
     @Composable
     fun WiFiScannerApp(vm: MainViewModel) {
-        var scanResultsText by remember { mutableStateOf("Presiona 'Escanear WiFi' para comenzar") }
+        // recolectamos del ViewModel. ---
+        val scanResultsText by vm.scanResultsText.collectAsState()
+        val isScanningState by vm.isScanningState.collectAsState()
+        val currentScan by vm.currentScan.collectAsState()
+
+
+        // --- Estado local que SÍ pertenece a la UI ---
         var locationName by remember { mutableStateOf("") }
-        var isScanningState by remember { mutableStateOf(false) }
         val context = LocalContext.current
         val scrollState = rememberScrollState()
 
@@ -121,18 +130,19 @@ class MainActivity : ComponentActivity() {
                     Text("1. Escanear Redes WiFi", fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     Button(
                         onClick = {
-                            isScanningState = true
+                            vm.setScanning(true) // 1. Pone la UI en modo "cargando"
                             Toast.makeText(context, "Iniciando escaneo WiFi...", Toast.LENGTH_SHORT).show()
                             startWiFiScan { detailedScanResults ->
-                                scanResultsText = detailedScanResults ?: "Error durante el escaneo o no se encontraron redes."
-                                isScanningState = false
+                                // 2. El resultado del escaneo actualiza el ViewModel
+                                vm.updateScanResultsText(detailedScanResults ?: "Error o no se encontraron redes.")
+                                vm.setScanning(false) // 3. Quita el modo "cargando"
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
                         enabled = !isScanningState
                     ) {
-                        val isCurrentlyScanningForThisButton = isScanningState
-                        if (isCurrentlyScanningForThisButton) {
+                        // isScanningState ya viene del ViewModel, no hay que crear variables locales
+                        if (isScanningState) {
                             CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
                             Spacer(modifier = Modifier.width(8.dp))
                             Text("Escaneando...")
@@ -155,27 +165,23 @@ class MainActivity : ComponentActivity() {
                         modifier = Modifier.fillMaxWidth()
                     )
 
-                    val currentScanValue = vm.currentScan.value
-                    val currentScanNotEmpty = currentScanValue.isNotEmpty()
-                    val notScanning = !isScanningState
-                    val isSaveButtonEnabled = locationName.isNotBlank() && currentScanNotEmpty && notScanning
 
-                    Log.d(TAG, "UI Check for SAVE BUTTON: locationName='${locationName}', isNotBlank=${locationName.isNotBlank()}, currentScanNotEmpty=${currentScanNotEmpty} (size=${currentScanValue.size}), notScanning=${notScanning}, 최종 ENABLED=${isSaveButtonEnabled}")
+
+                    val notScanning = !isScanningState
+                    // La lógica del botón se simplifica leyendo 'currentScan' del ViewModel
+                    val isSaveButtonEnabled = locationName.isNotBlank() && currentScan.isNotEmpty() && !isScanningState
+
+
 
                     Button(
                         onClick = {
-                            if (!currentScanNotEmpty) {
-                                Toast.makeText(context, "Realiza un escaneo primero", Toast.LENGTH_SHORT).show()
-                            } else if (locationName.isNotBlank()) {
-                                if (vm.saveLocationUiHelper(locationName, currentScanValue)) {
-                                    Toast.makeText(context, "Ubicación '$locationName' guardada", Toast.LENGTH_SHORT).show()
-                                    scanResultsText = formatSavedLocationsForDisplay(vm)
-                                    locationName = ""
-                                } else {
-                                    Toast.makeText(context, "Error al guardar ubicación. Nombre vacío o sin datos de escaneo.", Toast.LENGTH_SHORT).show()
-                                }
+                            if (vm.saveLocationUiHelper(locationName, currentScan)) {
+                                Toast.makeText(context, "Ubicación '$locationName' guardada", Toast.LENGTH_SHORT).show()
+                                // Actualizamos la UI a través del ViewModel
+                                vm.updateScanResultsText(formatSavedLocationsForDisplay(vm))
+                                locationName = ""
                             } else {
-                                Toast.makeText(context, "Ingresa un nombre para la ubicación", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, "Error al guardar. Ingresa un nombre y escanea primero.", Toast.LENGTH_SHORT).show()
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
@@ -202,17 +208,12 @@ class MainActivity : ComponentActivity() {
 
                     Button(
                         onClick = {
-                            isScanningState = true
+                            vm.setScanning(true)
                             Toast.makeText(context, "Escaneando para predecir...", Toast.LENGTH_SHORT).show()
-                            startWiFiScan { _ ->
-                                if (vm.currentScan.value.isNotEmpty()) {
-                                    val predictionResult = predictLocation(vm)
-                                    scanResultsText = predictionResult
-                                } else {
-                                    scanResultsText = "No se pudo obtener el escaneo actual para predecir."
-                                    Toast.makeText(context, "Escaneo para predicción falló o no devolvió redes.", Toast.LENGTH_LONG).show()
-                                }
-                                isScanningState = false
+                            startWiFiScan { _ -> // El texto detallado no nos importa aquí
+                                val predictionResult = predictLocation(vm)
+                                vm.updateScanResultsText(predictionResult)
+                                vm.setScanning(false)
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
@@ -234,17 +235,11 @@ class MainActivity : ComponentActivity() {
             // Card 4: Resultados
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
+                    Text("Resultados:", fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
                     Text(
-                        text = "Resultados:",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(bottom = 8.dp)
-                    )
-                    Text(
-                        text = scanResultsText,
+                        text = scanResultsText, // Se actualiza automáticamente
                         fontFamily = FontFamily.Monospace,
-                        fontSize = 12.sp,
-                        modifier = Modifier.fillMaxWidth()
+                        fontSize = 12.sp
                     )
                 }
             }

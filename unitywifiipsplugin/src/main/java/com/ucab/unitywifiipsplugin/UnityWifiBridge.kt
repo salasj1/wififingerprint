@@ -102,7 +102,7 @@ class UnityWifiBridge {
                 performScanAndPredict(currentContext, currentWifiManager, currentRepository)
             }
         }
-
+        @Suppress("DEPRECATION")
         private suspend fun performScanAndPredict(
             context: Context,
             wifiMgr: WifiManager,

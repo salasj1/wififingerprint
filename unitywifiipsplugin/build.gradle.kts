@@ -4,6 +4,7 @@ plugins {
     // CORREGIDO: Usar la versión de Compose compatible con Kotlin 1.9.22
     id("androidx.room")
     id("com.google.devtools.ksp")
+    id("org.jetbrains.kotlin.plugin.compose")
 }
 
 android {
@@ -34,20 +35,21 @@ android {
     }
     buildFeatures {
         // CORRECTO: Así es como se habilita Compose.
-        compose = true
+        //compose = true
     }
-    composeOptions {
-        // CORRECTO: Esta es la versión del compilador compatible con Kotlin 1.9.22.
-        kotlinCompilerExtensionVersion = "1.5.8"
-    }
+
     room {
         schemaDirectory("$projectDir/schemas")
     }
 }
 
 dependencies {
+
+
+
     implementation("androidx.core:core-ktx:1.12.0")
-    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.7.0")
+    implementation("androidx.lifecycle:lifecycle-livedata-ktx:2.9.4")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.9.4")
     implementation("androidx.activity:activity-compose:1.8.2")
 
     // Room components
